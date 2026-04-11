@@ -1,6 +1,6 @@
 # MAT3
 
-Mobile DMR Analyzer for Anytone. Turn your Anytone radio into a live DMR monitor — see every call, talkgroup, and data burst right on your phone.
+Mobile DMR Analyzer for Anytone. Turn your Anytone radio into a live **DMR monitor**: every call, talkgroup, and data burst right on your phone.
 
 ![MAT3 screenshot](screenshot.png)
 
