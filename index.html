@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MAT3 — Mobile DMR Analyzer for Anytone</title>
+<meta name="description" content="Turn your Anytone radio into a live DMR monitor. See every call, talkgroup, and data burst as it happens.">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+
+  :root {
+    --bg: #0a0a0a;
+    --surface: #141414;
+    --surface-high: #1e1e1e;
+    --border: #2a2a2a;
+    --text: #e0ddd8;
+    --text-dim: #8a8580;
+    --accent: #f07814;
+    --accent-glow: #f0781430;
+    --accent-dim: #5c2a00;
+  }
+
+  html { scroll-behavior: smooth }
+
+  body {
+    font-family: 'Space Grotesk', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  /* --- Scanline overlay --- */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.03) 2px,
+      rgba(0,0,0,0.03) 4px
+    );
+    pointer-events: none;
+    z-index: 100;
+  }
+
+  /* --- Header --- */
+  header {
+    padding: clamp(2rem, 5vw, 4rem) clamp(1.5rem, 5vw, 3rem);
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  .logo-row {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .logo-row svg {
+    width: 48px;
+    height: 48px;
+    flex-shrink: 0;
+    filter: drop-shadow(0 0 8px var(--accent-glow));
+  }
+
+  /* Signal pulse ring behind logo */
+  .logo-row svg {
+    position: relative;
+  }
+  .logo-pulse {
+    position: relative;
+    display: inline-flex;
+  }
+  .logo-pulse::after {
+    content: '';
+    position: absolute;
+    inset: -6px;
+    border-radius: 50%;
+    border: 1.5px solid var(--accent);
+    opacity: 0;
+    animation: pulse 3s ease-out infinite;
+  }
+  @keyframes pulse {
+    0% { transform: scale(0.8); opacity: 0.6 }
+    100% { transform: scale(1.6); opacity: 0 }
+  }
+
+  .wordmark {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(2rem, 5vw, 3rem);
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    color: var(--accent);
+  }
+
+  .tagline {
+    font-size: clamp(1.1rem, 2.5vw, 1.4rem);
+    color: var(--text);
+    max-width: 540px;
+    margin-top: 1rem;
+    font-weight: 400;
+  }
+
+  .tagline strong {
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  /* --- Hero --- */
+  .hero {
+    display: grid;
+    grid-template-columns: 1fr 320px;
+    gap: clamp(2rem, 5vw, 4rem);
+    align-items: start;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 2rem clamp(1.5rem, 5vw, 3rem) clamp(3rem, 8vw, 6rem);
+  }
+
+  @media (max-width: 700px) {
+    .hero {
+      grid-template-columns: 1fr;
+      gap: 2.5rem;
+    }
+    .hero-screenshot { justify-self: center }
+    .download-btn {
+      display: flex;
+      justify-content: center;
+      width: 100%;
+      padding: 1rem 2rem;
+      font-size: 1.1rem;
+    }
+    .download-meta {
+      text-align: center;
+    }
+  }
+
+  .hero-content {
+    padding-top: 1rem;
+  }
+
+  .features {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    margin-bottom: 2.5rem;
+  }
+
+  .features li {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    font-size: 0.95rem;
+    color: var(--text-dim);
+  }
+
+  .features li::before {
+    content: '>';
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--accent);
+    font-weight: 700;
+    flex-shrink: 0;
+    margin-top: 0.05em;
+  }
+
+  /* Blinking cursor on last feature item */
+  .features li:last-child::after {
+    content: '';
+    display: inline-block;
+    width: 7px;
+    height: 1.1em;
+    background: var(--accent);
+    margin-left: 4px;
+    vertical-align: text-bottom;
+    animation: blink 1s step-end infinite;
+  }
+  @keyframes blink {
+    50% { opacity: 0 }
+  }
+
+  .features li {
+    transition: color 0.2s ease;
+  }
+  .features li:hover {
+    color: var(--text);
+  }
+
+  .download-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    background: var(--accent);
+    color: #0a0a0a;
+    text-decoration: none;
+    font-weight: 700;
+    font-size: 1.05rem;
+    padding: 0.9rem 2rem;
+    border-radius: 8px;
+    transition: transform 0.15s cubic-bezier(0.25, 1, 0.5, 1), box-shadow 0.2s ease;
+    box-shadow: 0 0 0 0 var(--accent-glow);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .download-btn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.15) 50%, transparent 100%);
+    transform: translateX(-100%);
+    transition: none;
+  }
+
+  .download-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 30px var(--accent-glow);
+  }
+
+  .download-btn:hover::before {
+    transform: translateX(100%);
+    transition: transform 0.5s ease;
+  }
+
+  .download-btn:active {
+    transform: translateY(1px);
+    box-shadow: 0 2px 8px var(--accent-glow);
+  }
+
+  .download-btn svg {
+    width: 20px;
+    height: 20px;
+    transition: transform 0.2s ease;
+  }
+  .download-btn:hover svg {
+    transform: translateY(2px);
+  }
+
+  .download-meta {
+    margin-top: 0.75rem;
+    font-size: 0.8rem;
+    color: var(--text-dim);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .hero-screenshot {
+    position: relative;
+  }
+
+  /* Ambient signal bars behind screenshot */
+  .hero-screenshot::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 280px;
+    height: 280px;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--accent-glow) 0%, transparent 70%);
+    animation: glow-breathe 4s ease-in-out infinite;
+    z-index: -1;
+  }
+  @keyframes glow-breathe {
+    0%, 100% { opacity: 0.5; transform: translate(-50%, -50%) scale(1) }
+    50% { opacity: 0.8; transform: translate(-50%, -50%) scale(1.1) }
+  }
+
+  .hero-screenshot img {
+    width: 100%;
+    max-width: 320px;
+    border-radius: 24px;
+    border: 2px solid var(--border);
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5), 0 0 80px var(--accent-glow);
+    transition: transform 0.3s cubic-bezier(0.25, 1, 0.5, 1), box-shadow 0.3s ease;
+  }
+
+  .hero-screenshot img:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 24px 70px rgba(0,0,0,0.6), 0 0 100px #f0781440;
+  }
+
+  /* --- Requirements --- */
+  .requirements {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 clamp(1.5rem, 5vw, 3rem) clamp(3rem, 6vw, 5rem);
+  }
+
+  .section-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 1.5rem;
+  }
+
+  .req-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .req-item {
+    background: var(--surface);
+    padding: 1.5rem;
+    transition: background 0.2s ease;
+  }
+  .req-item:hover {
+    background: var(--surface-high);
+  }
+
+  .req-item h3 {
+    font-size: 0.95rem;
+    font-weight: 600;
+    margin-bottom: 0.35rem;
+    color: var(--text);
+  }
+
+  .req-item p {
+    font-size: 0.85rem;
+    color: var(--text-dim);
+    line-height: 1.5;
+  }
+
+  .req-item a {
+    color: var(--accent);
+    text-decoration: none;
+    transition: color 0.15s ease;
+  }
+
+  .req-item a:hover {
+    color: #ffa04d;
+  }
+
+  /* --- Footer --- */
+  footer {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: clamp(2rem, 4vw, 3rem) clamp(1.5rem, 5vw, 3rem);
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+  }
+
+  .footer-author {
+    font-size: 0.85rem;
+    color: var(--text-dim);
+  }
+
+  .footer-author a {
+    color: var(--text);
+    text-decoration: none;
+    transition: color 0.15s ease;
+  }
+
+  .footer-author a:hover {
+    color: var(--accent);
+  }
+
+  .footer-thanks {
+    font-size: 0.8rem;
+    color: var(--text-dim);
+    max-width: 460px;
+    text-align: right;
+  }
+
+  .footer-thanks a {
+    color: var(--accent);
+    text-decoration: none;
+  }
+
+  @media (max-width: 560px) {
+    .footer-thanks { text-align: left }
+    footer {
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+  }
+
+  .footer-links {
+    width: 100%;
+    display: flex;
+    gap: 1.5rem;
+    margin-top: 0.5rem;
+  }
+
+  .footer-links a {
+    font-size: 0.8rem;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--text-dim);
+    text-decoration: none;
+    transition: color 0.15s ease;
+  }
+
+  .footer-links a:hover {
+    color: var(--accent);
+  }
+
+  /* --- Entrance animations --- */
+  @media (prefers-reduced-motion: no-preference) {
+    .logo-row, .tagline, .features li, .download-btn, .download-meta,
+    .hero-screenshot {
+      opacity: 0;
+      transform: translateY(16px);
+      animation: fadeUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Below-fold elements: hidden until scroll-triggered */
+    .section-label, .req-item, footer {
+      opacity: 0;
+      transform: translateY(16px);
+      transition: opacity 0.5s cubic-bezier(0.22, 1, 0.36, 1), transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .section-label.visible, .req-item.visible, footer.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .req-item:nth-child(2) { transition-delay: 0.06s }
+    .req-item:nth-child(3) { transition-delay: 0.12s }
+
+    /* Logo arrives first with a slight scale */
+    .logo-row {
+      animation-name: fadeScale;
+      animation-delay: 0s;
+    }
+    .tagline          { animation-delay: 0.1s }
+
+    /* Features cascade like terminal output */
+    .features li:nth-child(1) { animation-delay: 0.2s }
+    .features li:nth-child(2) { animation-delay: 0.28s }
+    .features li:nth-child(3) { animation-delay: 0.36s }
+    .features li:nth-child(4) { animation-delay: 0.44s }
+    .features li:nth-child(5) { animation-delay: 0.52s }
+    .features li:nth-child(6) { animation-delay: 0.60s }
+    .features li:nth-child(7) { animation-delay: 0.68s }
+
+    /* CTA lands after features finish */
+    .download-btn     { animation-delay: 0.78s }
+    .download-meta    { animation-delay: 0.82s }
+
+    /* Screenshot slides in from the right */
+    .hero-screenshot  {
+      animation-name: fadeSlideLeft;
+      animation-delay: 0.3s;
+      animation-duration: 0.8s;
+    }
+
+
+    @keyframes fadeUp {
+      to { opacity: 1; transform: translateY(0) }
+    }
+
+    @keyframes fadeScale {
+      from { opacity: 0; transform: translateY(16px) scale(0.95) }
+      to { opacity: 1; transform: translateY(0) scale(1) }
+    }
+
+    @keyframes fadeSlideLeft {
+      from { opacity: 0; transform: translateX(30px) }
+      to { opacity: 1; transform: translateX(0) }
+    }
+  }
+
+  /* Reduced motion: instant, no motion */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-row">
+    <span class="logo-pulse"><svg viewBox="0 0 512 512" fill="currentColor" color="#f07814">
+      <path d="m 164.209 65.178 c -3.709 -0.184 -7.438 1.707 -9.311 5.535 c -1.04 2.127 -1.029 1.969 -1.96 27.467 c -0.285 7.796 -0.591 16.127 -0.68 18.512 c -0.089 2.385 -0.314 8.839 -0.5 14.342 c -0.186 5.503 -0.483 13.832 -0.658 18.51 c -0.392 10.438 -0.6 16.236 -0.834 23.18 c -0.099 2.935 -0.248 6.689 -0.332 8.34 c -0.084 1.651 -0.248 6.113 -0.363 9.918 l -0.209 6.918 l -1.381 0.355 c -2.846 0.732 -3.654 1.093 -6.053 2.697 c -3.632 2.429 -6.173 5.824 -7.707 10.295 c -0.611 1.78 -0.631 4.478 -0.631 90.721 v 88.885 l 0.746 2.336 c 1.843 5.773 6.129 10.374 11.684 12.541 c 2.759 1.076 5.417 1.137 48.111 1.098 c 34.489 -0.032 37.688 -0.08 39.527 -0.609 c 6.574 -1.892 11.761 -7.305 13.498 -14.088 c 0.235 -0.917 0.359 -9.052 0.367 -23.848 c 0.007 -12.351 0.004 -22.64 -0.006 -22.865 c -0.014 -0.318 -5.723 -0.429 -25.785 -0.5 l -25.768 -0.092 l -1.547 -0.762 c -2.26 -1.113 -3.338 -2.843 -3.541 -5.68 c -0.173 -2.424 0.248 -3.742 1.709 -5.348 c 1.795 -1.973 0.357 -1.871 28.867 -2.053 l 26.156 -0.166 l -0.035 -58.451 c -0.039 -64.561 0.104 -60.276 -2.152 -64.584 c -0.623 -1.19 -2.116 -3.094 -3.582 -4.572 c -2.814 -2.837 -5.649 -4.425 -9.027 -5.053 l -1.99 -0.369 l -0.008 -6.695 c -0.007 -5.798 -0.089 -6.879 -0.625 -8.059 c -0.788 -1.736 -2.539 -3.387 -4.037 -3.809 c -0.642 -0.181 -4.48 -0.329 -8.529 -0.33 h -7.361 l -1.807 0.916 c -1.493 0.758 -1.966 1.228 -2.729 2.707 c -0.919 1.782 -0.922 1.815 -0.922 8.588 v 6.799 H 191.629 H 178.453 l -0.051 -0.916 c -0.029 -0.504 -0.082 -1.317 -0.117 -1.805 c -0.036 -0.488 -0.174 -4.091 -0.309 -8.006 c -0.135 -3.915 -0.29 -7.493 -0.344 -7.951 c -0.054 -0.459 -0.193 -3.835 -0.309 -7.504 c -0.206 -6.525 -0.387 -11.127 -0.715 -18.178 c -0.09 -1.926 -0.31 -7.854 -0.49 -13.174 c -0.18 -5.32 -0.407 -11.473 -0.504 -13.674 c -0.097 -2.201 -0.397 -10.831 -0.666 -19.178 c -0.27 -8.347 -0.563 -16.452 -0.652 -18.012 c -0.089 -1.559 -0.248 -5.686 -0.352 -9.172 c -0.221 -7.428 -0.474 -8.807 -1.996 -10.896 c -1.982 -2.721 -4.855 -4.118 -7.74 -4.262 z m 97.301 156.393 v 23.854 v 23.855 l 27.436 -0.008 c 17.505 -0.006 27.978 -0.132 28.936 -0.35 c 0.826 -0.188 2.76 -0.95 4.301 -1.693 c 4.665 -2.25 8.186 -6.33 10.029 -11.623 c 0.695 -1.995 0.756 -2.768 0.773 -9.674 c 0.021 -8.332 -0.192 -9.816 -1.939 -13.508 c -2.057 -4.347 -6.37 -8.157 -11.217 -9.908 l -2.115 -0.764 l -28.102 -0.092 z m 0 61.717 v 23.848 v 23.848 h 22.119 c 13.888 0 22.857 -0.129 24.1 -0.348 c 7.144 -1.257 12.918 -6.31 15.227 -13.326 c 0.647 -1.965 0.71 -2.858 0.682 -9.533 c -0.017 -4.05 -0.193 -8.252 -0.391 -9.338 c -1.178 -6.484 -6.989 -12.621 -13.697 -14.465 c -2.405 -0.661 -3.321 -0.686 -25.268 -0.686 z m 86.93 0 c -8.674 0 -15.849 0.08 -15.945 0.176 c -0.002 0.002 -0.005 0.006 -0.006 0.008 c -0.065 0.149 0.472 1.446 1.217 2.93 c 3.303 6.58 3.963 10.509 3.768 22.395 c -0.14 8.521 -0.197 9.186 -1.041 12.182 c -0.491 1.743 -1.608 4.638 -2.482 6.434 c -0.867 1.782 -1.502 3.318 -1.42 3.434 l 0.002 0.002 c 0.094 0.094 7.456 0.122 16.359 0.061 c 15.636 -0.108 16.256 -0.137 18.205 -0.838 c 6.321 -2.274 10.765 -6.91 12.713 -13.262 c 0.905 -2.95 0.907 -16.396 0.002 -19.326 c -0.965 -3.128 -2.379 -5.624 -4.465 -7.883 c -2.472 -2.677 -5.202 -4.436 -8.508 -5.48 l -2.627 -0.83 z m -86.93 61.537 v 23.736 c 0 18.677 0.088 23.772 0.416 23.904 c 0.229 0.093 31.644 0.179 69.811 0.193 c 61.429 0.023 69.621 -0.032 71.381 -0.486 c 2.745 -0.708 5.972 -2.264 8.096 -3.902 c 3.014 -2.325 5.747 -6.729 6.715 -10.82 c 0.486 -2.053 0.627 -8.053 0.32 -13.613 c -0.26 -4.715 -0.889 -6.667 -3.326 -10.311 c -2.567 -3.838 -6.228 -6.577 -10.482 -7.84 c -2.328 -0.691 -2.559 -0.693 -72.633 -0.777 z"/>
+    </svg></span>
+    <span class="wordmark">MAT3</span>
+  </div>
+  <p class="tagline">Turn your <strong>Anytone radio</strong> into a live DMR monitor. Every call, talkgroup, and data burst — right on your phone.</p>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="hero-content">
+      <ul class="features">
+        <li>Live DMR frame decoding over USB serial</li>
+        <li>Tier 2 &amp; Tier 3 trunking events — voice, data, grants, CSBK</li>
+        <li>Channel overview with call history across both timeslots</li>
+        <li>Callsign lookup via the RadioID database</li>
+        <li>Talkgroup names from Brandmeister</li>
+        <li>Session recording and export</li>
+        <li>Filter by frame type</li>
+      </ul>
+      <a href="app.apk" class="download-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+        Download APK
+      </a>
+      <p class="download-meta">Android 8.0+ &middot; Anytone D168UV with DualTachyon firmware</p>
+    </div>
+    <div class="hero-screenshot">
+      <img src="screenshot.png" alt="MAT3 monitoring live DMR activity on two timeslots" width="320" height="693">
+    </div>
+  </section>
+
+  <section class="requirements">
+    <p class="section-label">What you need</p>
+    <div class="req-grid">
+      <div class="req-item">
+        <h3>Patched Firmware</h3>
+        <p>An Anytone D168UV running <a href="https://github.com/DualTachyon">DualTachyon's patched firmware</a>.</p>
+      </div>
+      <div class="req-item">
+        <h3>USB OTG Cable</h3>
+        <p>A USB On-The-Go cable to connect your radio directly to your Android device.</p>
+      </div>
+      <div class="req-item">
+        <h3>Android 8.0+</h3>
+        <p>Any Android phone or tablet running Oreo or later.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p class="footer-author">
+    Built by <a href="https://jcalado.com">Joel Calado</a> (CS7BLE)
+  </p>
+  <p class="footer-thanks">
+    Made possible by <a href="https://github.com/DualTachyon">DualTachyon</a>'s patched Anytone firmware and protocol guidance.
+  </p>
+  <div class="footer-links">
+    <a href="https://ko-fi.com/jcalado">Support on Ko-fi</a>
+  </div>
+</footer>
+
+<script>
+if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  const obs = new IntersectionObserver((entries) => {
+    entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); obs.unobserve(e.target); } });
+  }, { threshold: 0.15 });
+  document.querySelectorAll('.section-label, .req-item, footer').forEach(el => obs.observe(el));
+}
+</script>
+</body>
+</html>
