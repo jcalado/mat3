@@ -16,7 +16,7 @@ Mobile DMR Analyzer for Anytone. Turn your Anytone radio into a live **DMR monit
 
 ## Requirements
 
-- **Anytone D168UV** running [DualTachyon's patched firmware](https://github.com/DualTachyon/AnyTi3r)
+- **Anytone D168UV** firmware 1.07 with [DualTachyon patch](https://github.com/DualTachyon/AnyTi3r)
 - **USB OTG cable** to connect the radio to your Android device
 - **Android 8.0+** (Oreo or later)
 
