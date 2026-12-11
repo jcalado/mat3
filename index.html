@@ -532,7 +532,7 @@
         <li>Session recording and export</li>
         <li>Filter by frame type</li>
       </ul>
-      <a href="https://github.com/jcalado/mat3/releases/latest/download/app.apk" class="download-btn">
+      <a href="https://github.com/jcalado/mat3/releases/latest" class="download-btn" id="download-btn">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
         Download APK
       </a>
@@ -581,6 +581,16 @@ if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
   }, { threshold: 0.15 });
   document.querySelectorAll('.section-label, .req-item, footer').forEach(el => obs.observe(el));
 }
+
+// Point the download button at the APK of the latest GitHub release.
+// If the lookup fails, the button keeps its fallback link to the release page.
+fetch('https://api.github.com/repos/jcalado/mat3/releases/latest')
+  .then(r => r.ok ? r.json() : Promise.reject(r.status))
+  .then(release => {
+    const apk = (release.assets || []).find(a => a.name.toLowerCase().endsWith('.apk'));
+    if (apk) document.getElementById('download-btn').href = apk.browser_download_url;
+  })
+  .catch(() => {});
 </script>
 </body>
 </html>
