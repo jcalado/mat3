@@ -16,7 +16,7 @@
 
 ## Requirements
 
-- **Anytone D168UV** firmware 1.07 with [DualTachyon patch](https://github.com/DualTachyon/AnyTi3r)
+- **Anytone D168UV** running [REFW168](https://refw-168.dualtachyon.com/), DualTachyon's custom firmware
 - **USB OTG cable** to connect the radio to your Android device
 - **Android 8.0+** (Oreo or later)
 
@@ -28,4 +28,4 @@ Grab the latest APK from the [Releases](https://github.com/jcalado/mat3/releases
 
 Built by [Joel Calado](https://jcalado.com) (CS7BLE)
 
-Made possible by [DualTachyon](https://github.com/DualTachyon)'s patched Anytone firmware and protocol guidance.
+Made possible by [DualTachyon](https://github.com/DualTachyon)'s [REFW168](https://refw-168.dualtachyon.com/) firmware and protocol guidance.
